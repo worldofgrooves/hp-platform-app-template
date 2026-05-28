@@ -1,15 +1,15 @@
+import { getPayloadClient, safeQuery } from '@/lib/payload'
 import { BlogCard } from '@/components/BlogCard'
 
-const posts = [
-  { title: 'The Future of Fintech: Trends to Watch in 2026', slug: 'future-of-fintech', date: 'May 20, 2026', image: '/images/blog-3.jpg' },
-  { title: 'Building a Startup: Lessons from the Trenches', slug: 'building-a-startup', date: 'May 15, 2026', image: '/images/blog-3.jpg' },
-  { title: 'User Experience Design Best Practices', slug: 'ux-design-best-practices', date: 'May 10, 2026', image: '/images/blog-3.jpg' },
-  { title: 'How AI is Transforming Financial Services', slug: 'ai-financial-services', date: 'April 28, 2026', image: '/images/blog-3.jpg' },
-  { title: 'The Rise of Digital Banking', slug: 'rise-of-digital-banking', date: 'April 20, 2026', image: '/images/blog-3.jpg' },
-  { title: 'Scaling Your Business: A Practical Guide', slug: 'scaling-your-business', date: 'April 12, 2026', image: '/images/blog-3.jpg' },
-]
+export const dynamic = 'force-dynamic'
 
-export default function NewsPage() {
+export default async function NewsPage() {
+  const payload = await getPayloadClient()
+  const { docs: posts } = await safeQuery(
+    () => payload.find({ collection: 'posts', sort: '-publishDate', limit: 20, where: { status: { equals: 'published' } } }),
+    { docs: [], totalDocs: 0, totalPages: 0, page: 1, pagingCounter: 1, hasPrevPage: false, hasNextPage: false, prevPage: null, nextPage: null, limit: 20 },
+  )
+
   return (
     <>
       <section className="hero for-inner">
@@ -30,7 +30,13 @@ export default function NewsPage() {
           <h2 className="display-2">All articles</h2>
           <div className="mt-[50px] blog-grid">
             {posts.map((post) => (
-              <BlogCard key={post.slug} {...post} />
+              <BlogCard
+                key={post.slug}
+                title={post.title}
+                slug={post.slug}
+                date={post.publishDate ? new Date(post.publishDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : ''}
+                image={typeof post.featuredImage === 'object' && post.featuredImage?.url ? post.featuredImage.url : '/images/blog-3.jpg'}
+              />
             ))}
           </div>
         </div>

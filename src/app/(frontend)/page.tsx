@@ -3,8 +3,18 @@ import Link from 'next/link'
 import { FeatureCard } from '@/components/FeatureCard'
 import { BlogCard } from '@/components/BlogCard'
 import { StatsSection } from '@/components/StatsSection'
+import { VideoLightbox } from '@/components/VideoLightbox'
+import { getPayloadClient, safeQuery } from '@/lib/payload'
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic'
+
+export default async function HomePage() {
+  const payload = await getPayloadClient()
+  const { docs: posts } = await safeQuery(
+    () => payload.find({ collection: 'posts', sort: '-publishDate', limit: 3, where: { status: { equals: 'published' } } }),
+    { docs: [], totalDocs: 0, totalPages: 0, page: 1, pagingCounter: 1, hasPrevPage: false, hasNextPage: false, prevPage: null, nextPage: null, limit: 3 },
+  )
+
   return (
     <>
       {/* Hero */}
@@ -201,9 +211,7 @@ export default function HomePage() {
       <section className="section">
         <div className="container">
           <div className="text-center">
-            <div className="video-wrapper mx-auto mb-8">
-              <div className="circle-play" />
-            </div>
+            <VideoLightbox videoUrl="https://www.youtube.com/embed/dQw4w9WgXcQ" />
             <h2 className="display-2">See how Platform works.</h2>
             <p className="subhead-center mt-2">
               Watch the two-minute <span className="gray-color">video to learn how.</span>
@@ -268,31 +276,18 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Latest Articles */}
+          {/* Latest Articles -- CMS-driven */}
           <div className="mt-[150px]">
             <h2 className="display-2">Latest articles</h2>
             <div className="mt-[50px] blog-grid">
-              {[
-                {
-                  title: 'The Future of Fintech: Trends to Watch',
-                  slug: 'future-of-fintech',
-                  date: 'May 20, 2026',
-                  image: '/images/blog-3.jpg',
-                },
-                {
-                  title: 'Building a Startup: Lessons Learned',
-                  slug: 'building-a-startup',
-                  date: 'May 15, 2026',
-                  image: '/images/blog-3.jpg',
-                },
-                {
-                  title: 'User Experience Design Best Practices',
-                  slug: 'ux-design-best-practices',
-                  date: 'May 10, 2026',
-                  image: '/images/blog-3.jpg',
-                },
-              ].map((post) => (
-                <BlogCard key={post.slug} {...post} />
+              {posts.map((post) => (
+                <BlogCard
+                  key={post.slug}
+                  title={post.title}
+                  slug={post.slug}
+                  date={post.publishDate ? new Date(post.publishDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : ''}
+                  image={typeof post.featuredImage === 'object' && post.featuredImage?.url ? post.featuredImage.url : '/images/blog-3.jpg'}
+                />
               ))}
             </div>
           </div>
